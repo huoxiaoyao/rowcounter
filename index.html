@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6f3">
+<title>Reihenzähler</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f3;color:#182b21;font-family:system-ui,-apple-system,sans-serif;padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom))}
+main{max-width:440px;margin:auto} h1{font-size:24px;letter-spacing:-.7px;margin:0 0 16px} h2{font-size:18px;margin:0 0 20px}
+.card{background:#fff;border:1px solid #dfe7e1;border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 8px 30px #172b2108}
+.display{text-align:center;padding:18px 0 26px;background:#20242d;border-radius:16px;margin-bottom:14px}
+.caption{font-size:12px;letter-spacing:1.6px;color:#cbd0d9;font-weight:700}
+#count{display:block;font-size:clamp(90px,24vw,136px);font-weight:750;color:#fff;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.055em}#count.small{font-size:clamp(34px,10vw,64px)}
+.meta{font-size:14px;color:#cbd0d9;display:flex;gap:8px;justify-content:center;align-items:center}#dot{width:9px;height:9px;border-radius:50%;background:#fff}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,input{font:inherit}button{border:none;border-radius:14px;cursor:pointer;touch-action:manipulation;font-weight:700}
+.step{font-size:52px;height:85px}#minus{background:#e8eee9;color:#20392a}#plus{background:#155f3c;color:#fff}button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid #599b77;outline-offset:3px}
+label,.label{display:block;font-size:14px;font-weight:600;margin:0 0 7px}
+input[type=text]{display:block;width:100%;min-width:0;min-height:48px;border:1px solid #d5dfd8;border-radius:10px;padding:12px;background:#f8faf8;font-size:16px;color:#182b21}
+.hint,.message{font-size:12px;color:#53695a;margin:6px 0 0;line-height:1.45}.message{color:#b91c1c}.message:empty{display:none}
+.field{margin-bottom:20px}.base-row{display:flex;align-items:center;gap:12px}.swatch{flex:none;width:48px;height:48px;padding:5px;border:1px solid #cad6ce;background:#fff;border-radius:12px}.swatch span{display:block;width:100%;height:100%;border:1px solid #0002;border-radius:7px;box-shadow:inset 0 0 0 1px #fff3}
+.hexname{font-size:14px;font-weight:600;color:#43594b;font-variant-numeric:tabular-nums}
+.rule{border-top:1px solid #e4eae6;padding:14px 0}.rule-row{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:9px;align-items:start}.remove{width:40px;height:48px;border-radius:10px;background:#f3f5f3;color:#53695a;font-size:24px;font-weight:400}.rule .message{margin-left:57px}
+#add{width:100%;padding:13px;border:1px dashed #9ab5a4;background:#f4f8f5;color:#155f3c;font-size:15px}
+.picker{border:1px solid #dce5df;border-radius:16px;background:#f8faf8;padding:15px;margin-top:12px}
+.picker[hidden]{display:none}.pickerhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700}.pickerhead button{font-size:13px;padding:8px 12px;color:#155f3c;background:#e4efe8}
+#wheel{position:relative;width:min(100%,220px);aspect-ratio:1;margin:8px auto 17px;border-radius:50%;background:radial-gradient(circle closest-side,#fff 0%,#fff0 100%),conic-gradient(from 90deg,#f00 0deg,#ff0 60deg,#0f0 120deg,#0ff 180deg,#00f 240deg,#f0f 300deg,#f00 360deg);touch-action:none;cursor:crosshair;outline:none}
+#wheelShade{position:absolute;inset:0;border-radius:50%;background:black;pointer-events:none}
+#marker{position:absolute;width:18px;height:18px;border:2px solid white;box-shadow:0 0 0 2px #151515a0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#brightness{width:100%;height:32px;margin:3px 0 12px;accent-color:#43594b}
+.picker-bottom{display:grid;grid-template-columns:1fr 48px;align-items:end;gap:10px}
+#nativeColor{width:48px;height:48px;padding:5px;border-radius:10px;border:1px solid #cad6ce;background:white;cursor:pointer}
+footer{text-align:center;font-size:12px;color:#53695a;line-height:1.4}
+@media(max-width:340px){.card{padding:16px}.rule-row{gap:6px;grid-template-columns:42px minmax(0,1fr) 34px}.swatch{width:42px}.remove{width:34px}}
+
+.project-card{padding:16px 18px}.project-card .label{margin-bottom:8px}.project-row{display:flex;align-items:center;gap:8px}
+#projects{flex:1;min-width:0;max-width:100%;height:48px;padding:10px 12px;border:1px solid #d5dfd8;border-radius:10px;font:inherit;color:#182b21;background:#f8faf8}
+.small-action{font-size:14px;min-height:44px;padding:0 12px;background:#e4efe8;color:#155f3c;white-space:nowrap;flex:none;border-radius:10px}
+.project-actions{display:flex;gap:16px;justify-content:flex-end;margin-top:8px}.text-action{padding:6px 0;background:none;color:#53695a;font-size:12px;border-radius:4px;min-height:32px}.text-action:disabled{opacity:.45;cursor:default}
+#projectEditor{margin-top:12px;padding-top:12px;border-top:1px solid #e4eae6}#projectEditor[hidden]{display:none}
+.project-edit-actions{display:flex;gap:8px;margin-top:8px}.project-edit-actions button{flex:1}#commitProject{background:#155f3c;color:#fff}
+select:focus-visible{outline:3px solid #599b77;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Reihenzähler</h1>
+<section class="card project-card" aria-label="Projektverwaltung">
+  <label for="projects">Aktuelles Projekt</label>
+  <div class="project-row">
+    <select id="projects" aria-label="Projekt auswählen"></select>
+    <button id="newProject" class="small-action" type="button">+ Neu</button>
+  </div>
+  <div class="project-actions">
+    <button id="renameProject" class="text-action" type="button">Umbenennen</button>
+    <button id="deleteProject" class="text-action" type="button">Löschen</button>
+  </div>
+  <form id="projectEditor" hidden>
+    <label for="projectName" id="projectEditorLabel">Projektname</label>
+    <input id="projectName" type="text" maxlength="80" autocomplete="off" placeholder="Projektname" required>
+    <p class="message" id="projectError" role="status"></p>
+    <div class="project-edit-actions">
+      <button id="cancelProject" class="small-action" type="button">Abbrechen</button>
+      <button id="commitProject" class="small-action" type="submit">Anlegen</button>
+    </div>
+  </form>
+</section>
+<section class="card" aria-label="Zähler">
+  <div class="display">
+    <div class="caption">ZÄHLERSTAND</div>
+    <output id="count" aria-live="polite">1</output>
+    <div class="meta"><span id="dot" aria-hidden="true"></span><span id="colorlabel">Grundfarbe</span><span aria-hidden="true">·</span><span id="range">1 – 23</span></div>
+  </div>
+  <div class="buttons">
+    <button class="step" id="minus" type="button" aria-label="Eins abziehen">−</button>
+    <button class="step" id="plus" type="button" aria-label="Eins hinzufügen">+</button>
+  </div>
+</section>
+<section class="card" aria-label="Einstellungen">
+  <h2>Einstellungen</h2>
+  <div class="field">
+    <label for="max">Obergrenze</label>
+    <input id="max" type="text" inputmode="numeric" autocomplete="off" maxlength="9" aria-describedby="maxhint maxerror">
+    <p class="hint" id="maxhint">Nach dieser Zahl folgt wieder die 1.</p>
+    <p class="message" id="maxerror" aria-live="polite"></p>
+  </div>
+  <div class="field">
+    <div class="label">Grundfarbe</div>
+    <div class="base-row">
+      <button id="baseSwatch" class="swatch" type="button" aria-label="Grundfarbe auswählen" aria-expanded="false"><span></span></button>
+      <span class="hexname" id="baseHex">#FFFFFF</span>
+    </div>
+    <div id="basePicker"></div>
+  </div>
+  <div class="label">Farbige Zahlen</div>
+  <p class="hint" style="margin-bottom:10px">Farbe antippen und Zahlen mit Kommas oder Leerzeichen trennen. Bei Überschneidungen gilt die unterste Farbregel.</p>
+  <div id="rules"></div>
+  <button id="add" type="button">+ Farbe hinzufügen</button>
+</section>
+<div id="pickerHome">
+  <div id="picker" class="picker" hidden>
+    <div class="pickerhead"><span>Farbe wählen</span><button id="closePicker" type="button">Fertig</button></div>
+    <div id="wheel" role="img" aria-label="Farbwählrad. Alternativ die System-Farbauswahl oder den HEX-Wert verwenden."><div id="wheelShade"></div><div id="marker"></div></div>
+    <label for="brightness">Helligkeit</label>
+    <input id="brightness" type="range" min="0" max="100" step="1" value="100">
+    <div class="picker-bottom">
+      <div><label for="hex">HEX-Farbe</label><input id="hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX-Farbwert"></div>
+      <input id="nativeColor" type="color" aria-label="System-Farbauswahl">
+    </div>
+  </div>
+</div>
+<footer id="storage">Offline · Projekte werden lokal gespeichert</footer>
+</main>
+<script>
+'use strict';
+const KEY='rundenzaehler-projekte-v1';
+const LIMIT=999999999;
+const $=id=>document.getElementById(id);
+const valid=n=>Number.isSafeInteger(n)&&n>=1&&n<=LIMIT;
+const validColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+const normalizeColor=c=>c.toLowerCase();
+const validList=a=>Array.isArray(a)&&a.every(valid);
+const defaults=()=>({count:1,max:23,base:'#ffffff',rules:[{color:'#ff9e40',numbers:[]},{color:'#b99aff',numbers:[]}]});
+function validState(s){
+  return s&&valid(s.max)&&valid(s.count)&&s.count<=s.max&&validColor(s.base)&&Array.isArray(s.rules)&&s.rules.every(r=>r&&validColor(r.color)&&validList(r.numbers));
+}
+function normalizeState(s){return {count:s.count,max:s.max,base:normalizeColor(s.base),rules:s.rules.map(r=>({color:normalizeColor(r.color),numbers:[...new Set(r.numbers)]}))}}
+const initialProject=()=>({id:1,name:'Projekt 1',data:defaults()});
+function loadProjects(){
+  let data={activeId:1,projects:[initialProject()]};
+  try{
+    const stored=JSON.parse(localStorage.getItem(KEY));
+    if(stored&&Array.isArray(stored.projects)){
+      const seen=new Set(),projects=[];
+      for(const p of stored.projects){
+        if(p&&Number.isSafeInteger(p.id)&&p.id>0&&!seen.has(p.id)&&typeof p.name==='string'&&p.name.trim()&&validState(p.data)){
+          seen.add(p.id);projects.push({id:p.id,name:p.name.trim().slice(0,80),data:normalizeState(p.data)});
+        }
+      }
+      if(projects.length)return {activeId:projects.some(p=>p.id===stored.activeId)?stored.activeId:projects[0].id,projects};
+    }
+    const previous=JSON.parse(localStorage.getItem('rundenzaehler-v4'));
+    if(validState(previous))data.projects[0].data=normalizeState(previous);
+    else{
+      const old=JSON.parse(localStorage.getItem('rundenzaehler-v3')||localStorage.getItem('rundenzaehler-v2'));
+      const orange=old?.orange??old?.red;
+      const violet=old?.violet??[];
+      if(old&&valid(old.max)&&valid(old.count)&&old.count<=old.max&&validList(orange)&&validList(violet)){
+        data.projects[0].data={count:old.count,max:old.max,base:'#ffffff',rules:[{color:'#ff9e40',numbers:orange},{color:'#b99aff',numbers:violet}]};
+      }
+    }
+  }catch{}
+  return data;
+}
+let projectStore=loadProjects();
+const currentProject=()=>projectStore.projects.find(p=>p.id===projectStore.activeId);
+let state=currentProject().data;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(projectStore))}
+  catch{$('storage').textContent='Offline · Lokales Speichern ist in diesem Browser nicht verfügbar.'}
+}
+function colorFor(n){
+  for(let i=state.rules.length-1;i>=0;i--)if(state.rules[i].numbers.includes(n))return {color:state.rules[i].color,label:'Farbregel'};
+  return {color:state.base,label:'Grundfarbe'};
+}
+function render(){
+  const current=colorFor(state.count);
+  $('count').textContent=String(state.count);
+  $('count').style.color=current.color;
+  $('dot').style.backgroundColor=current.color;
+  $('colorlabel').textContent=current.label;
+  $('count').classList.toggle('small',state.count>=10000);
+  $('range').textContent='1 – '+state.max;
+  save();
+}
+function step(n){state.count=(state.count-1+n+state.max)%state.max+1;render()}
+function parseNumbers(raw){
+  const tokens=raw.trim().split(/[,;\s]+/).filter(Boolean);
+  const numbers=tokens.map(Number);
+  return tokens.some((t,i)=>!/^\d+$/.test(t)||!valid(numbers[i]))?null:[...new Set(numbers)].sort((a,b)=>a-b);
+}
+function updateMax(){
+  const raw=$('max').value.trim(),max=Number(raw);
+  if(!/^\d+$/.test(raw)||!valid(max)){$('maxerror').textContent='Bitte eine ganze Zahl von 1 bis 999.999.999 eingeben.';return}
+  $('maxerror').textContent='';
+  state.max=max;state.count=Math.min(state.count,max);$('max').value=String(max);render();
+}
+function hexToHsv(hex){
+  const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0;
+  if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=(h*60+360)%360}
+  return {h,s:max?d/max:0,v:max};
+}
+function hsvToHex({h,s,v}){
+  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+  const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return '#'+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');
+}
+let active=null,hsv={h:0,s:0,v:1},pointer=null;
+const picker=$('picker');
+function refreshPicker(color){
+  const angle=hsv.h*Math.PI/180;
+  $('marker').style.left=(50+50*hsv.s*Math.cos(angle))+'%';
+  $('marker').style.top=(50+50*hsv.s*Math.sin(angle))+'%';
+  $('wheelShade').style.opacity=String(1-hsv.v);
+  $('brightness').value=String(Math.round(hsv.v*100));
+  $('hex').value=color.toUpperCase();
+  $('nativeColor').value=color;
+}
+function applyHsv(){
+  if(!active)return;
+  const color=hsvToHex(hsv);
+  active.set(color);refreshPicker(color);render();
+}
+function applyHex(color){
+  if(!active||!validColor(color))return;
+  color=normalizeColor(color);hsv=hexToHsv(color);
+  active.set(color);refreshPicker(color);render();
+}
+function closePicker(){
+  if(active)active.button.setAttribute('aria-expanded','false');
+  picker.hidden=true;$('pickerHome').append(picker);active=null;pointer=null;
+}
+function openPicker(holder,button,get,set){
+  if(active?.button===button){closePicker();return}
+  closePicker();active={button,get,set};hsv=hexToHsv(get());holder.append(picker);picker.hidden=false;
+  button.setAttribute('aria-expanded','true');refreshPicker(get());
+}
+function updateWheel(e){
+  const rect=$('wheel').getBoundingClientRect();
+  const x=e.clientX-(rect.left+rect.width/2),y=e.clientY-(rect.top+rect.height/2);
+  hsv.h=(Math.atan2(y,x)*180/Math.PI+360)%360;
+  hsv.s=Math.min(1,Math.hypot(x,y)/(rect.width/2));applyHsv();
+}
+$('wheel').addEventListener('pointerdown',e=>{if(!active)return;pointer=e.pointerId;$('wheel').setPointerCapture?.(pointer);updateWheel(e);e.preventDefault()});
+$('wheel').addEventListener('pointermove',e=>{if(e.pointerId===pointer){updateWheel(e);e.preventDefault()}});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('wheel').addEventListener(event,e=>{if(e.pointerId===pointer)pointer=null});
+$('brightness').addEventListener('input',()=>{hsv.v=Number($('brightness').value)/100;applyHsv()});
+$('nativeColor').addEventListener('input',()=>applyHex($('nativeColor').value));
+$('nativeColor').addEventListener('change',()=>applyHex($('nativeColor').value));
+$('hex').addEventListener('input',()=>{const v=$('hex').value.trim();const color=v.startsWith('#')?v:'#'+v;if(validColor(color))applyHex(color)});
+$('hex').addEventListener('blur',()=>{if(active)$('hex').value=active.get().toUpperCase()});
+$('closePicker').addEventListener('click',closePicker);
+function paintSwatch(button,color){button.firstElementChild.style.backgroundColor=color}
+function updateBase(color){state.base=color;paintSwatch($('baseSwatch'),color);$('baseHex').textContent=color.toUpperCase()}
+$('baseSwatch').addEventListener('click',()=>openPicker($('basePicker'),$('baseSwatch'),()=>state.base,updateBase));
+function addRuleRow(rule){
+  const row=document.createElement('div');row.className='rule';
+  const line=document.createElement('div');line.className='rule-row';
+  const swatch=document.createElement('button');swatch.type='button';swatch.className='swatch';swatch.setAttribute('aria-label','Farbe auswählen');swatch.setAttribute('aria-expanded','false');swatch.append(document.createElement('span'));paintSwatch(swatch,rule.color);
+  const numbers=document.createElement('input');numbers.type='text';numbers.autocomplete='off';numbers.spellcheck=false;numbers.placeholder='Zahlen eingeben';numbers.value=rule.numbers.join(', ');numbers.setAttribute('aria-label','Zahlen für diese Farbe');
+  const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='×';remove.setAttribute('aria-label','Farbe entfernen');
+  const error=document.createElement('p');error.className='message';error.setAttribute('role','status');
+  const holder=document.createElement('div');
+  line.append(swatch,numbers,remove);row.append(line,error,holder);$('rules').append(row);
+  swatch.addEventListener('click',()=>openPicker(holder,swatch,()=>rule.color,color=>{rule.color=color;paintSwatch(swatch,color)}));
+  numbers.addEventListener('input',()=>{const parsed=parseNumbers(numbers.value);if(parsed===null){error.textContent='Bitte nur positive ganze Zahlen eingeben.';return}error.textContent='';rule.numbers=parsed;render()});
+  remove.addEventListener('click',()=>{if(active?.button===swatch)closePicker();state.rules.splice(state.rules.indexOf(rule),1);row.remove();render()});
+  return numbers;
+}
+const palette=['#ff9e40','#b99aff','#61e4cf','#ff7a91','#6ab2ff','#f2dc63','#f9a8d4','#a3e635'];
+$('add').addEventListener('click',()=>{
+  const used=new Set([state.base,...state.rules.map(r=>r.color)]);
+  const rule={color:palette.find(c=>!used.has(c))??'#ffffff',numbers:[]};
+  state.rules.push(rule);addRuleRow(rule);render();
+});
+let editorMode=null;
+function refreshProjectList(){
+  const select=$('projects');
+  select.replaceChildren();
+  for(const project of projectStore.projects){
+    const option=document.createElement('option');
+    option.value=String(project.id);option.textContent=project.name;select.append(option);
+  }
+  select.value=String(projectStore.activeId);
+  $('deleteProject').disabled=projectStore.projects.length===1;
+}
+function closeProjectEditor(){
+  $('projectEditor').hidden=true;$('projectError').textContent='';editorMode=null;
+}
+function refreshProject(){
+  closePicker();closeProjectEditor();refreshProjectList();
+  state=currentProject().data;
+  $('max').value=String(state.max);$('maxerror').textContent='';
+  updateBase(state.base);
+  $('rules').replaceChildren();state.rules.forEach(addRuleRow);
+  render();
+}
+function selectProject(id){
+  if(!projectStore.projects.some(p=>p.id===id))return;
+  projectStore.activeId=id;refreshProject();
+}
+function nextName(){
+  let i=1;
+  while(projectStore.projects.some(p=>p.name.toLowerCase()===('Projekt '+i).toLowerCase()))i++;
+  return 'Projekt '+i;
+}
+function openProjectEditor(mode){
+  editorMode=mode;
+  $('projectEditorLabel').textContent=mode==='new'?'Name des neuen Projekts':'Neuer Projektname';
+  $('commitProject').textContent=mode==='new'?'Anlegen':'Speichern';
+  $('projectName').value=mode==='new'?nextName():currentProject().name;
+  $('projectError').textContent='';$('projectEditor').hidden=false;
+  $('projectName').focus();$('projectName').select();
+}
+$('newProject').addEventListener('click',()=>openProjectEditor('new'));
+$('renameProject').addEventListener('click',()=>openProjectEditor('rename'));
+$('cancelProject').addEventListener('click',closeProjectEditor);
+$('projectEditor').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!editorMode)return;
+  const name=$('projectName').value.trim().slice(0,80);
+  if(!name){$('projectError').textContent='Bitte einen Projektnamen eingeben.';return}
+  if(projectStore.projects.some(p=>p.name.toLowerCase()===name.toLowerCase()&&(editorMode==='new'||p.id!==projectStore.activeId))){
+    $('projectError').textContent='Dieser Projektname ist schon vergeben.';return;
+  }
+  if(editorMode==='new'){
+    const id=Math.max(...projectStore.projects.map(p=>p.id))+1;
+    projectStore.projects.push({id,name,data:defaults()});
+    selectProject(id);
+  }else{
+    currentProject().name=name;closeProjectEditor();refreshProjectList();save();
+  }
+});
+$('projects').addEventListener('change',()=>selectProject(Number($('projects').value)));
+$('deleteProject').addEventListener('click',()=>{
+  if(projectStore.projects.length<=1)return;
+  const old=currentProject();
+  if(!window.confirm('Projekt „'+old.name+'“ wirklich löschen? Zählerstand und Einstellungen gehen verloren.'))return;
+  const index=projectStore.projects.indexOf(old);
+  projectStore.projects.splice(index,1);
+  selectProject(projectStore.projects[Math.min(index,projectStore.projects.length-1)].id);
+});
+refreshProject();
+$('plus').addEventListener('click',()=>step(1));$('minus').addEventListener('click',()=>step(-1));
+$('max').addEventListener('change',updateMax);$('max').addEventListener('keydown',e=>{if(e.key==='Enter')$('max').blur()});
+render();
+</script>
+</body>
+</html>
